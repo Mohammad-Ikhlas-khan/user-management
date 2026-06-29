@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import Users from './pages/Users'
 import './App.css'
 import { Routes,Route } from 'react-router-dom'
@@ -12,6 +12,8 @@ function App() {
   const [query,setQuery] = useState("");
   const [sortBy, setSortBy] = useState("firstName");
   const [currentPage, setCurrentPage] = useState(1);
+  const filterRef = useRef(null);
+  const [showFilter,setShowFilter] = useState(false);
   const usersPerPage = 5;
 
   const departments = ["Engineering", "Marketing", "Sales", "HR", "Finance", "Design", "Operations"];
@@ -46,6 +48,20 @@ function App() {
   useEffect(() => {
       setCurrentPage(1);
     }, [query]);
+
+  useEffect(()=>{
+      function handleClickOutside(event){
+        if(filterRef.current && !filterRef.current.contains(event.target)){
+          setShowFilter(false);
+        }
+      }
+
+      document.addEventListener("mousedown",handleClickOutside);
+
+      return ()=>{
+        document.addEventListener("mousedown",handleClickOutside)
+      };
+  },[])
 
   const filteredUsers = users.filter((user) => {
       const search = query.toLowerCase();
@@ -98,16 +114,33 @@ function App() {
             onChange={(e) => setQuery(e.target.value)}
             className="w-full md:w-1/2 p-2 m-4 border text-white border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
-          <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              className="p-2 m-4 border rounded-lg bg-white"
-            >
-              <option value="firstName">First Name</option>
-              <option value="lastName">Last Name</option>
-              <option value="email">Email</option>
-              <option value="department">Department</option>
-          </select>
+          <div ref={filterRef} className="relative">
+             <button
+                onClick={()=>setShowFilter(!showFilter)}
+                className='bg-blue-600 text-white px-4 py-2 mr-4 rounded cursor-pointer'>
+                   Filter
+             </button>
+
+             {showFilter && (
+              <div className='absolute right-0 mt-2 w-56 bg-white rounded-lg shadow-lg p-4 z-10'>
+                  <label  className='block mb-2 font-semibold'>Sort By</label>
+
+                  <select
+                      value={sortBy}
+                      onChange={(e) => {
+                        setSortBy(e.target.value);
+                        setShowFilter(false);
+                      }}
+                      className="p-2 m-4 border rounded-lg bg-white cursor-pointer"
+                    >
+                      <option value="firstName">First Name</option>
+                      <option value="lastName">Last Name</option>
+                      <option value="email">Email</option>
+                      <option value="department">Department</option>
+                  </select>
+              </div>
+             )}
+          </div>
       </div>
       <Routes>
          <Route path='/' element={<Users users={currentUsers} setUsers={setUsers}
